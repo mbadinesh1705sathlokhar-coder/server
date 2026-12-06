@@ -1,6 +1,7 @@
 const Todo = require('../models/Todo');
 
-const ALLOWED_STATUSES = ['New', 'Pending', 'Notify', 'Done', 'Rejected'];
+const ALLOWED_STATUSES = ['New', 'Pending', 'Notify', 'Done'];
+const ALLOWED_ALARM_MODES = ['once', 'loop'];
 
 const getAllTodos = async (req, res, next) => {
     try {
@@ -17,8 +18,13 @@ const createTodo = async (req, res, next) => {
     try {
         const description = (req.body.description || '').trim();
         const status = ALLOWED_STATUSES.includes(req.body.status) ? req.body.status : 'New';
-        const notifyDate = req.body.notifyDate ? String(req.body.notifyDate).trim() : null;
+        const alarmMode = ALLOWED_ALARM_MODES.includes(req.body.alarmMode) ? req.body.alarmMode : 'once';
+        const notifyDate = alarmMode === 'loop'
+            ? null
+            : (req.body.notifyDate ? String(req.body.notifyDate).trim() : null);
         const notifyTime = req.body.notifyTime ? String(req.body.notifyTime).trim() : null;
+        const voiceCommand = req.body.voiceCommand ? String(req.body.voiceCommand).trim() : null;
+        const voiceReply = req.body.voiceReply ? String(req.body.voiceReply).trim() : null;
 
         if (!description) {
             return res.status(400).json({ success: false, message: 'Description is required.' });
@@ -27,8 +33,11 @@ const createTodo = async (req, res, next) => {
         const todo = await Todo.create({
             description,
             status,
+            alarmMode,
             notifyDate: notifyDate || null,
-            notifyTime: notifyTime || null
+            notifyTime: notifyTime || null,
+            voiceCommand: voiceCommand || null,
+            voiceReply: voiceReply || null
         });
 
         res.status(201).json({ success: true, data: todo });
@@ -58,11 +67,26 @@ const updateTodo = async (req, res, next) => {
             }
             updates.status = req.body.status;
         }
-        if (req.body.notifyDate !== undefined) {
+        if (req.body.alarmMode !== undefined) {
+            if (!ALLOWED_ALARM_MODES.includes(req.body.alarmMode)) {
+                return res.status(400).json({ success: false, message: 'Invalid alarm mode.' });
+            }
+            updates.alarmMode = req.body.alarmMode;
+            if (req.body.alarmMode === 'loop') {
+                updates.notifyDate = null;
+            }
+        }
+        if (req.body.notifyDate !== undefined && updates.alarmMode !== 'loop') {
             updates.notifyDate = req.body.notifyDate ? String(req.body.notifyDate).trim() : null;
         }
         if (req.body.notifyTime !== undefined) {
             updates.notifyTime = req.body.notifyTime ? String(req.body.notifyTime).trim() : null;
+        }
+        if (req.body.voiceCommand !== undefined) {
+            updates.voiceCommand = req.body.voiceCommand ? String(req.body.voiceCommand).trim() : null;
+        }
+        if (req.body.voiceReply !== undefined) {
+            updates.voiceReply = req.body.voiceReply ? String(req.body.voiceReply).trim() : null;
         }
 
         await todo.update(updates);

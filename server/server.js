@@ -48,6 +48,30 @@ const startServer = async () => {
             });
             console.log("Added 'qualification' column to candidates");
         }
+        // Add 'voiceCommand' column to existing todos table if missing
+        const todoCols = await sequelize.getQueryInterface().describeTable('todos');
+        if (!todoCols.voiceCommand) {
+            await sequelize.getQueryInterface().addColumn('todos', 'voiceCommand', {
+                type: require('sequelize').DataTypes.TEXT,
+                allowNull: true
+            });
+            console.log("Added 'voiceCommand' column to todos");
+        }
+        if (!todoCols.voiceReply) {
+            await sequelize.getQueryInterface().addColumn('todos', 'voiceReply', {
+                type: require('sequelize').DataTypes.STRING(255),
+                allowNull: true
+            });
+            console.log("Added 'voiceReply' column to todos");
+        }
+        if (!todoCols.alarmMode) {
+            await sequelize.getQueryInterface().addColumn('todos', 'alarmMode', {
+                type: require('sequelize').DataTypes.STRING(16),
+                allowNull: false,
+                defaultValue: 'once'
+            });
+            console.log("Added 'alarmMode' column to todos");
+        }
         console.log("Database synchronized successfully");
 
         // Seed default templates if table is empty

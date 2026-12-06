@@ -16,12 +16,25 @@ const Todo = db.define('Todo', {
         allowNull: false,
         defaultValue: 'New'
     },
+    alarmMode: {
+        type: DataTypes.STRING(16),
+        allowNull: false,
+        defaultValue: 'once'
+    },
     notifyDate: {
         type: DataTypes.STRING(20),
         allowNull: true
     },
     notifyTime: {
         type: DataTypes.STRING(10),
+        allowNull: true
+    },
+    voiceCommand: {
+        type: DataTypes.TEXT,
+        allowNull: true
+    },
+    voiceReply: {
+        type: DataTypes.STRING(255),
         allowNull: true
     }
 }, { tableName: 'todos', timestamps: true });

@@ -91,6 +91,20 @@ const getMessages = async (req, res, next) => {
     }
 };
 
+// DELETE /whatsapp/messages/:phone  (deletes all chat history for a phone number)
+const deleteChat = async (req, res, next) => {
+    try {
+        const phone = normalizePhone(req.params.phone);
+        if (!phone) {
+            return res.status(400).json({ success: false, message: 'A valid phone number is required' });
+        }
+        const deleted = await WhatsAppMessage.destroy({ where: { phone } });
+        res.status(200).json({ success: true, deleted, message: 'Chat deleted' });
+    } catch (err) {
+        next(err);
+    }
+};
+
 // POST /whatsapp/send  { phone, message }
 const sendMessage = async (req, res, next) => {
     try {
@@ -112,7 +126,7 @@ const sendMessage = async (req, res, next) => {
         let waMessageId = null;
 
         if (isReal) {
-            const resp = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
+            const resp = await fetch(`https://graph.facebook.com/v25.0/${phoneId}/messages`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -195,4 +209,4 @@ const receiveWebhook = async (req, res) => {
     res.sendStatus(200);
 };
 
-module.exports = { getContacts, getMessages, sendMessage, verifyWebhook, receiveWebhook, normalizePhone };
+module.exports = { getContacts, getMessages, deleteChat, sendMessage, verifyWebhook, receiveWebhook, normalizePhone };

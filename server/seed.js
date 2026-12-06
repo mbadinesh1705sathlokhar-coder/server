@@ -1,6 +1,7 @@
 require('dotenv').config();
 const sequelize = require('./config/db');
 const Candidate = require('./models/Candidate');
+const EmailTemplate = require('./models/EmailTemplate');
 
 const sampleCandidates = [
   {
@@ -75,7 +76,112 @@ const seedData = async () => {
       await Candidate.bulkCreate(sampleCandidates);
       console.log(`Successfully seeded ${sampleCandidates.length} candidate profiles!`);
     } else {
-      console.log(`Database already has ${count} candidates. Skipping seed.`);
+      console.log(`Database already has ${count} candidates. Skipping candidate seed.`);
+    }
+
+    const templateCount = await EmailTemplate.count();
+    if (templateCount === 0) {
+      await EmailTemplate.bulkCreate([
+        {
+          position: 'Site Engineer',
+          templateName: 'Site Engineer Interview Invitation',
+          subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergies E&C Global Limited',
+          description: 'Standard interview call letter for Site Engineer candidates',
+          content: `Dear {{candidateName}},
+
+Thank you for your application for the Site Engineer position with Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
+
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
+
+Best regards,
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
+        },
+        {
+          position: 'Telecaller',
+          templateName: 'Telecaller Interview Invitation',
+          subject: 'Interview Call: Telecaller Executive Role',
+          description: 'Interview invitation for Telecaller role',
+          content: `Dear {{candidateName}},
+
+We are pleased to invite you for an interview for the Telecaller position.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
+
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
+
+Best regards,
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
+        },
+        {
+          position: 'Developer',
+          templateName: 'Developer Technical Interview',
+          subject: 'Interview Schedule for Developer Position',
+          description: 'Technical interview for developers',
+          content: `Dear {{candidateName}},
+
+Thank you for applying for the Developer position. We would like to invite you for an interview.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
+
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
+
+Best regards,
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
+        },
+        {
+          position: 'Frontend Engineer',
+          templateName: 'Frontend Engineer Interview Invitation',
+          subject: 'Interview Invitation: Frontend Engineer Role',
+          description: 'Interview schedule for frontend engineers',
+          content: `Dear {{candidateName}},
+
+Thank you for your interest in the Frontend Engineer role. We are pleased to invite you for an interview.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
+
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
+
+Best regards,
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
+        }
+      ]);
+      console.log(`Successfully seeded default email templates!`);
+    } else {
+      console.log(`Database already has ${templateCount} email templates. Skipping template seed.`);
     }
     process.exit(0);
   } catch (error) {

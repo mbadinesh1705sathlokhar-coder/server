@@ -1,5 +1,6 @@
 const Interview = require('../models/Interview');
 const Candidate = require('../models/Candidate');
+const sequelize = require('../config/db');
 
 // Get all interviews
 const getAllInterviews = async (req, res) => {
@@ -67,7 +68,7 @@ const scheduleInterview = async (req, res) => {
                 generatedLink = `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 9000000000)}`;
             } else {
                 // Default Microsoft Teams
-                generatedLink = `https://teams.microsoft.com/l/meetup-join/recruitpro-${code}`;
+                generatedLink = `https://teams.microsoft.com/l/meetup-join/sathlokhar-${code}`;
             }
         }
 
@@ -85,12 +86,13 @@ const scheduleInterview = async (req, res) => {
             status: 'Scheduled'
         });
 
-        // Also ensure candidate status is updated to 'Interview' if candidateId is provided
+        // Also ensure candidate status is updated to 'Interview' and moved to current month/date
         if (candidateId) {
             try {
-                await Candidate.update(
-                    { status: 'Interview' },
-                    { where: { id: candidateId } }
+                const now = new Date();
+                await sequelize.query(
+                    'UPDATE candidates SET status = :status, createdAt = :now, updatedAt = :now WHERE id = :id',
+                    { replacements: { status: 'Interview', now, id: candidateId } }
                 );
             } catch (candErr) {
                 console.warn('Could not update candidate status:', candErr.message);

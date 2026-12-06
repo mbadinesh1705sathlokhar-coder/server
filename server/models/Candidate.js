@@ -29,6 +29,10 @@ const Candidate = db.define('Candidate', {
         type: DataTypes.INTEGER,
         allowNull: false,
     },
+    qualification:{
+        type: DataTypes.STRING,
+        allowNull: true,
+    },
     jobPosition:{
         type: DataTypes.STRING,
         allowNull: false,

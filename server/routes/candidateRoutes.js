@@ -4,6 +4,7 @@ const router = express.Router();
 const { createCandidate, 
         getAllCandidates, 
         getCandidateStats,
+        getMonthlyHistory,
         updateCandidate,
         getUpdatedCandidates,
         getOneCandidate,
@@ -11,6 +12,8 @@ const { createCandidate,
     } = require("../controller/candidateController");
 
 router.get("/candidates/stats", getCandidateStats);
+
+router.get("/candidates/history", getMonthlyHistory);
 
 router.get("/candidates", getAllCandidates);
 

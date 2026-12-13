@@ -56,6 +56,13 @@ const startServer = async () => {
             });
             console.log("Added 'isFavourite' column to candidates");
         }
+        if (!candidateCols.source) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'source', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Added 'source' column to candidates");
+        }
         // Add 'voiceCommand' column to existing todos table if missing
         const todoCols = await sequelize.getQueryInterface().describeTable('todos');
         if (!todoCols.voiceCommand) {

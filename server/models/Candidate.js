@@ -33,6 +33,10 @@ const Candidate = db.define('Candidate', {
         type: DataTypes.STRING,
         allowNull: true,
     },
+    source:{
+        type: DataTypes.STRING,
+        allowNull: true,
+    },
     jobPosition:{
         type: DataTypes.STRING,
         allowNull: false,

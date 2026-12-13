@@ -52,6 +52,7 @@ const getAllCandidates = async(req,res,next)=>{
         const endDate = req.query.endDate;
         const isFavourite = req.query.isFavourite;
         const jobPosition = req.query.jobPosition;
+        const source = req.query.source;
 
         let order = [['createdAt', 'DESC']];
         if(sort === 'newest'){
@@ -73,7 +74,8 @@ const getAllCandidates = async(req,res,next)=>{
                 {email:{[Op.like]: `%${search}%`}},
                 {phone:{[Op.like]: `%${search}%`}},
                 {skills:{[Op.like]: `%${search}%`}},
-                {jobPosition:{[Op.like]: `%${search}%`}}
+                {jobPosition:{[Op.like]: `%${search}%`}},
+                {source:{[Op.like]: `%${search}%`}}
             ]
         }:{}
 
@@ -94,6 +96,10 @@ const getAllCandidates = async(req,res,next)=>{
 
         if (jobPosition && jobPosition !== 'ALL') {
             whereCondition.jobPosition = jobPosition.trim();
+        }
+
+        if (source && source !== 'ALL') {
+            whereCondition.source = source.trim();
         }
 
         if (startDate || endDate) {
@@ -183,10 +189,13 @@ const getOneCandidate = async(req,res,next)=>{
 
 const getCandidateStats = async (req, res, next) => {
     try {
-        const { startDate, endDate, jobPosition } = req.query;
+        const { startDate, endDate, jobPosition, source } = req.query;
         const dateWhere = {};
         if (jobPosition && jobPosition !== 'ALL') {
             dateWhere.jobPosition = jobPosition.trim();
+        }
+        if (source && source !== 'ALL') {
+            dateWhere.source = source.trim();
         }
         if (startDate || endDate) {
             dateWhere.createdAt = {};

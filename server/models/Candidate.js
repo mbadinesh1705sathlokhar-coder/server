@@ -52,6 +52,11 @@ const Candidate = db.define('Candidate', {
     resumeName:{
         type: DataTypes.STRING,
         allowNull: true,
+    },
+    isFavourite:{
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
     }
 
 },{tableName: 'candidates', timestamps: true});

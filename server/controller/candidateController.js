@@ -48,6 +48,10 @@ const getAllCandidates = async(req,res,next)=>{
         const search = req.query.search;
         const status = req.query.status;
         const sort = req.query.sort;
+        const startDate = req.query.startDate;
+        const endDate = req.query.endDate;
+        const isFavourite = req.query.isFavourite;
+        const jobPosition = req.query.jobPosition;
 
         let order = [['createdAt', 'DESC']];
         if(sort === 'newest'){
@@ -79,6 +83,28 @@ const getAllCandidates = async(req,res,next)=>{
                 whereCondition.status = { [Op.in]: statuses };
             } else if (statuses.length === 1) {
                 whereCondition.status = statuses[0];
+            }
+        }
+
+        if (isFavourite === 'true' || isFavourite === '1') {
+            whereCondition.isFavourite = true;
+        } else if (isFavourite === 'false' || isFavourite === '0') {
+            whereCondition.isFavourite = false;
+        }
+
+        if (jobPosition && jobPosition !== 'ALL') {
+            whereCondition.jobPosition = jobPosition.trim();
+        }
+
+        if (startDate || endDate) {
+            whereCondition.createdAt = {};
+            if (startDate) {
+                const sDate = startDate.includes('T') ? new Date(startDate) : new Date(`${startDate}T00:00:00`);
+                whereCondition.createdAt[Op.gte] = sDate;
+            }
+            if (endDate) {
+                const eDate = endDate.includes('T') ? new Date(endDate) : new Date(`${endDate}T23:59:59.999`);
+                whereCondition.createdAt[Op.lte] = eDate;
             }
         }
         const totalCandidates = await Candidate.count({where: whereCondition});
@@ -157,8 +183,11 @@ const getOneCandidate = async(req,res,next)=>{
 
 const getCandidateStats = async (req, res, next) => {
     try {
-        const { startDate, endDate } = req.query;
+        const { startDate, endDate, jobPosition } = req.query;
         const dateWhere = {};
+        if (jobPosition && jobPosition !== 'ALL') {
+            dateWhere.jobPosition = jobPosition.trim();
+        }
         if (startDate || endDate) {
             dateWhere.createdAt = {};
             if (startDate) {

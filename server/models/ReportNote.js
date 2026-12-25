@@ -10,6 +10,14 @@ const ReportNote = db.define('ReportNote', {
     note: {
         type: DataTypes.TEXT,
         allowNull: false
+    },
+    createdById: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    createdByName: {
+        type: DataTypes.STRING,
+        allowNull: true
     }
 }, { tableName: 'report_notes', timestamps: true });
 

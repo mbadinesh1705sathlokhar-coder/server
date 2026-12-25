@@ -36,6 +36,14 @@ const Todo = db.define('Todo', {
     voiceReply: {
         type: DataTypes.STRING(255),
         allowNull: true
+    },
+    createdById: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    createdByName: {
+        type: DataTypes.STRING,
+        allowNull: true
     }
 }, { tableName: 'todos', timestamps: true });
 

@@ -11,15 +11,27 @@ const Candidate = db.define('Candidate', {
         type: DataTypes.STRING,
         allowNull: false   
     },
+    age: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+    },
     email: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         unique: true,
     },
     phone: {
         type: DataTypes.STRING,
         allowNull: false,
         unique: true,
+    },
+    location: {
+        type: DataTypes.STRING,
+        allowNull: true,
+    },
+    expectedSalary: {
+        type: DataTypes.STRING,
+        allowNull: true,
     },
     skills:{
         type: DataTypes.TEXT,
@@ -61,6 +73,14 @@ const Candidate = db.define('Candidate', {
         type: DataTypes.BOOLEAN,
         allowNull: false,
         defaultValue: false,
+    },
+    createdById:{
+        type: DataTypes.INTEGER,
+        allowNull: true,
+    },
+    createdByName:{
+        type: DataTypes.STRING,
+        allowNull: true,
     }
 
 },{tableName: 'candidates', timestamps: true});

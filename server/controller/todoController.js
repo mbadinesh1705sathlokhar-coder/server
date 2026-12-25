@@ -1,11 +1,14 @@
 const Todo = require('../models/Todo');
+const { isOwnerOrAdmin, getOwnerStamp } = require('../utils/auth');
 
 const ALLOWED_STATUSES = ['New', 'Pending', 'Notify', 'Done'];
 const ALLOWED_ALARM_MODES = ['once', 'loop'];
 
 const getAllTodos = async (req, res, next) => {
     try {
+        const where = req.user && !req.user.isAdmin ? { createdById: req.user.id } : {};
         const todos = await Todo.findAll({
+            where,
             order: [['createdAt', 'DESC']]
         });
         res.status(200).json({ success: true, data: todos });
@@ -37,7 +40,8 @@ const createTodo = async (req, res, next) => {
             notifyDate: notifyDate || null,
             notifyTime: notifyTime || null,
             voiceCommand: voiceCommand || null,
-            voiceReply: voiceReply || null
+            voiceReply: voiceReply || null,
+            ...getOwnerStamp(req.user)
         });
 
         res.status(201).json({ success: true, data: todo });
@@ -51,6 +55,9 @@ const updateTodo = async (req, res, next) => {
         const todo = await Todo.findByPk(req.params.id);
         if (!todo) {
             return res.status(404).json({ success: false, message: 'To-Do item not found.' });
+        }
+        if (!isOwnerOrAdmin(todo, req.user)) {
+            return res.status(403).json({ success: false, message: 'You can only modify your own tasks.' });
         }
 
         const updates = {};
@@ -101,6 +108,9 @@ const deleteTodo = async (req, res, next) => {
         const todo = await Todo.findByPk(req.params.id);
         if (!todo) {
             return res.status(404).json({ success: false, message: 'To-Do item not found.' });
+        }
+        if (!isOwnerOrAdmin(todo, req.user)) {
+            return res.status(403).json({ success: false, message: 'You can only modify your own tasks.' });
         }
         await todo.destroy();
         res.status(200).json({ success: true, message: 'To-Do item deleted.' });

@@ -15,6 +15,14 @@ const Report = db.define('Report', {
         type: DataTypes.INTEGER,
         allowNull: false,
         defaultValue: 0
+    },
+    createdById: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    createdByName: {
+        type: DataTypes.STRING,
+        allowNull: true
     }
 }, { tableName: 'reports', timestamps: true });
 

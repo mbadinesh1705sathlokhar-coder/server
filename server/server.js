@@ -10,11 +10,16 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 const candidateRoutes = require("./routes/candidateRoutes");
 const templateRoutes = require("./routes/templateRoutes");
 const interviewRoutes = require("./routes/interviewRoutes");
-const whatsappRoutes = require("./routes/whatsappRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 const todoRoutes = require("./routes/todoRoutes");
-require("./models/WhatsAppMessage");
+const masterListRoutes = require("./routes/masterListRoutes");
+const authRoutes = require("./routes/authRoutes");
+const employeeRoutes = require("./routes/employeeRoutes");
+const Employee = require("./models/Employee");
+const { ADMIN_USERNAME, buildFullAccess, hashPassword } = require("./utils/auth");
+const { requireAuth } = require("./middleware/authMiddleware");
 require("./models/Todo");
+require("./models/MasterList");
 
 const app = express();
 
@@ -22,12 +27,15 @@ app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
+app.use(authRoutes);
+app.use(employeeRoutes);
+app.use(requireAuth);
 app.use(candidateRoutes);
 app.use(templateRoutes);
 app.use(interviewRoutes);
-app.use(whatsappRoutes);
 app.use(reportRoutes);
 app.use(todoRoutes);
+app.use(masterListRoutes);
 
 // Not found middleware
 app.use(notFoundMiddleware);
@@ -63,6 +71,42 @@ const startServer = async () => {
             });
             console.log("Added 'source' column to candidates");
         }
+        if (!candidateCols.location) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'location', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Added 'location' column to candidates");
+        }
+        if (!candidateCols.expectedSalary) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'expectedSalary', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Added 'expectedSalary' column to candidates");
+        }
+        if (!candidateCols.age) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'age', {
+                type: require('sequelize').DataTypes.INTEGER,
+                allowNull: true
+            });
+            console.log("Added 'age' column to candidates");
+        }
+        if (candidateCols.email && candidateCols.email.allowNull === false) {
+            await sequelize.getQueryInterface().changeColumn('candidates', 'email', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Updated 'email' column on candidates to allow NULL");
+        }
+        const interviewCols = await sequelize.getQueryInterface().describeTable('interviews');
+        if (interviewCols.candidateEmail && interviewCols.candidateEmail.allowNull === false) {
+            await sequelize.getQueryInterface().changeColumn('interviews', 'candidateEmail', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Updated 'candidateEmail' column on interviews to allow NULL");
+        }
         // Add 'voiceCommand' column to existing todos table if missing
         const todoCols = await sequelize.getQueryInterface().describeTable('todos');
         if (!todoCols.voiceCommand) {
@@ -89,6 +133,44 @@ const startServer = async () => {
         }
         console.log("Database synchronized successfully");
 
+        // Ensure ownership columns (createdById, createdByName) exist before querying models
+        const { DataTypes } = require('sequelize');
+        const qi = sequelize.getQueryInterface();
+        const ownedTables = ['candidates', 'interviews', 'email_templates', 'reports', 'report_notes', 'todos', 'employees'];
+        for (const table of ownedTables) {
+            const cols = await qi.describeTable(table);
+            if (!cols.createdById) {
+                await qi.addColumn(table, 'createdById', { type: DataTypes.INTEGER, allowNull: true });
+                console.log(`Added 'createdById' column to ${table}`);
+            }
+            if (!cols.createdByName) {
+                await qi.addColumn(table, 'createdByName', { type: DataTypes.STRING, allowNull: true });
+                console.log(`Added 'createdByName' column to ${table}`);
+            }
+        }
+        const empCols = await qi.describeTable('employees');
+        if (!empCols.profilePicture) {
+            await qi.addColumn('employees', 'profilePicture', { type: DataTypes.TEXT('long'), allowNull: true });
+            console.log("Added 'profilePicture' column to employees");
+        }
+
+        // Seed default admin account if missing
+        let adminUser = await Employee.findOne({ where: { username: ADMIN_USERNAME } });
+        if (!adminUser) {
+            adminUser = await Employee.create({
+                name: 'Dinesh Kumar',
+                role: 'Admin',
+                responsibility: 'HR & Administration',
+                username: ADMIN_USERNAME,
+                password: hashPassword('Pass123'),
+                email: ADMIN_USERNAME,
+                priorExperience: 0,
+                isAdmin: true,
+                access: buildFullAccess()
+            });
+            console.log(`Default admin account seeded (${ADMIN_USERNAME})`);
+        }
+
         // Seed default templates if table is empty
         const standardClosing = `• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
 
@@ -99,7 +181,15 @@ If you have any questions or require rescheduling, kindly reply to this email.
 Best regards,
 HR & Recruitment Team
 Dinesh Kumar - 7401415749
-Sathlokhar Synergies  E&C Global Limited`;
+Sathlokhar Synergys  E&C Global Limited`;
+
+        const standardBody = `Thank you for showing interest in the {{position}} role at Sathlokhar Synergys E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+${standardClosing}`;
 
         const templateCount = await EmailTemplate.count();
         if (templateCount === 0) {
@@ -107,79 +197,58 @@ Sathlokhar Synergies  E&C Global Limited`;
                 {
                     position: 'Site Engineer',
                     templateName: 'Site Engineer Interview Invitation',
-                    subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergies E&C Global Limited',
+                    subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergys E&C Global Limited',
                     description: 'Standard interview call letter for Site Engineer candidates',
-                    content: `Dear {{candidateName}},
-
-Thank you for your application for the Site Engineer position with Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 },
                 {
                     position: 'Telecaller',
                     templateName: 'Telecaller Interview Invitation',
                     subject: 'Interview Call: Telecaller Executive Role',
                     description: 'Interview invitation for Telecaller role',
-                    content: `Dear {{candidateName}},
-
-We are pleased to invite you for an interview for the Telecaller position.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 },
                 {
                     position: 'Developer',
                     templateName: 'Developer Technical Interview',
                     subject: 'Interview Schedule for Developer Position',
                     description: 'Technical interview for developers',
-                    content: `Dear {{candidateName}},
-
-Thank you for applying for the Developer position. We would like to invite you for an interview.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 },
                 {
                     position: 'Frontend Engineer',
                     templateName: 'Frontend Engineer Interview Invitation',
                     subject: 'Interview Invitation: Frontend Engineer Role',
                     description: 'Interview schedule for frontend engineers',
-                    content: `Dear {{candidateName}},
-
-Thank you for your interest in the Frontend Engineer role. We are pleased to invite you for an interview.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 }
             ]);
             console.log("Default email templates seeded successfully");
         } else {
-            // Update any existing default templates that still use the old venue/signature
+            // Update existing templates to match the standard Sathlokhar Synergys interview format
             const existingTemplates = await EmailTemplate.findAll();
             for (const tmpl of existingTemplates) {
                 const body = tmpl.content || '';
-                if (!body.includes('FUNCTIONAL OFFICE, 5171, 9th St')) {
-                    const updated = body
-                        .replace(/•\s*(?:Venue|Location):[^\n]*[\s\S]*$/i, standardClosing)
-                        .replace(/\n\n(?:Please confirm your attendance|We look forward to meeting you|Best regards,|Warm regards,)[\s\S]*$/i, `\n${standardClosing}`);
-                    if (updated !== body) {
-                        await tmpl.update({ content: updated });
-                    }
+                const needsFormatUpdate =
+                    body.includes('Sathlokhar Synergies') ||
+                    /^Dear\s+\{\{candidateName\}\}/i.test(body.trim()) ||
+                    !body.includes('FUNCTIONAL OFFICE, 5171, 9th St');
+                if (needsFormatUpdate) {
+                    const updatedSubject = (tmpl.subject || '').replace(/Sathlokhar Synergies/gi, 'Sathlokhar Synergys');
+                    await tmpl.update({
+                        subject: updatedSubject,
+                        content: standardBody
+                    });
                 }
             }
+        }
+
+        // Backfill any unowned legacy or newly seeded rows to primary admin
+        for (const table of ownedTables) {
+            await sequelize.query(
+                `UPDATE \`${table}\` SET createdById = :adminId, createdByName = :adminName WHERE createdById IS NULL`,
+                { replacements: { adminId: adminUser.id, adminName: adminUser.name } }
+            );
         }
 
         app.listen(process.env.PORT, () => {

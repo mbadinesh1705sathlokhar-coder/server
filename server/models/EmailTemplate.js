@@ -30,6 +30,14 @@ const EmailTemplate = db.define('EmailTemplate', {
     imageUrl: {
         type: DataTypes.TEXT('long'),
         allowNull: true
+    },
+    createdById: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    createdByName: {
+        type: DataTypes.STRING,
+        allowNull: true
     }
 }, {
     tableName: 'email_templates',

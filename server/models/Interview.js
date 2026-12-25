@@ -17,7 +17,7 @@ const Interview = db.define('Interview', {
     },
     candidateEmail: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: true
     },
     position: {
         type: DataTypes.STRING,
@@ -50,6 +50,14 @@ const Interview = db.define('Interview', {
     status: {
         type: DataTypes.ENUM('Scheduled', 'Completed', 'Cancelled'),
         defaultValue: 'Scheduled'
+    },
+    createdById: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    createdByName: {
+        type: DataTypes.STRING,
+        allowNull: true
     }
 }, {
     tableName: 'interviews',

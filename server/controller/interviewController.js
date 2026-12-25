@@ -1,6 +1,7 @@
 const Interview = require('../models/Interview');
 const Candidate = require('../models/Candidate');
 const sequelize = require('../config/db');
+const { isOwnerOrAdmin, getOwnerStamp } = require('../utils/auth');
 
 // Get all interviews
 const getAllInterviews = async (req, res) => {
@@ -13,6 +14,9 @@ const getAllInterviews = async (req, res) => {
         }
         if (platform && platform !== 'ALL') {
             whereClause.platform = platform;
+        }
+        if (req.user && !req.user.isAdmin) {
+            whereClause.createdById = req.user.id;
         }
 
         const interviews = await Interview.findAll({
@@ -51,10 +55,10 @@ const scheduleInterview = async (req, res) => {
             notes
         } = req.body;
 
-        if (!candidateName || !candidateEmail || !interviewDate || !interviewTime) {
+        if (!candidateName || !interviewDate || !interviewTime) {
             return res.status(400).json({
                 success: false,
-                message: 'Candidate Name, Email, Date and Time are required'
+                message: 'Candidate Name, Date and Time are required'
             });
         }
 
@@ -72,10 +76,20 @@ const scheduleInterview = async (req, res) => {
             }
         }
 
+        if (candidateId) {
+            const targetCandidate = await Candidate.findByPk(candidateId);
+            if (!targetCandidate) {
+                return res.status(404).json({ success: false, message: 'Candidate not found' });
+            }
+            if (!isOwnerOrAdmin(targetCandidate, req.user)) {
+                return res.status(403).json({ success: false, message: 'You can only schedule interviews for candidates that you added.' });
+            }
+        }
+
         const newInterview = await Interview.create({
             candidateId: candidateId || null,
             candidateName: candidateName.trim(),
-            candidateEmail: candidateEmail.trim(),
+            candidateEmail: candidateEmail && String(candidateEmail).trim() ? String(candidateEmail).trim() : null,
             position: position ? position.trim() : 'Candidate',
             platform: platform || 'Microsoft Teams',
             meetingLink: generatedLink,
@@ -83,7 +97,8 @@ const scheduleInterview = async (req, res) => {
             interviewTime,
             duration: duration || '45 mins',
             notes: notes ? notes.trim() : null,
-            status: 'Scheduled'
+            status: 'Scheduled',
+            ...getOwnerStamp(req.user)
         });
 
         // Also ensure candidate status is updated to 'Interview' and moved to current month/date
@@ -124,6 +139,12 @@ const updateInterview = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: 'Interview not found'
+            });
+        }
+        if (!isOwnerOrAdmin(interview, req.user)) {
+            return res.status(403).json({
+                success: false,
+                message: 'You can only modify interviews that you scheduled.'
             });
         }
 
@@ -172,6 +193,12 @@ const deleteInterview = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: 'Interview not found'
+            });
+        }
+        if (!isOwnerOrAdmin(interview, req.user)) {
+            return res.status(403).json({
+                success: false,
+                message: 'You can only modify interviews that you scheduled.'
             });
         }
 

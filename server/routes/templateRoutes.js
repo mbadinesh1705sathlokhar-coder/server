@@ -10,11 +10,13 @@ const {
     sendCandidateEmail
 } = require('../controller/templateController');
 
+const { requirePermission } = require('../middleware/authMiddleware');
+
 router.get('/templates', getAllTemplates);
-router.post('/templates', createTemplate);
+router.post('/templates', requirePermission('templates', 'add'), createTemplate);
 router.get('/templates/:id', getTemplateById);
-router.put('/templates/:id', updateTemplate);
-router.delete('/templates/:id', deleteTemplate);
+router.put('/templates/:id', requirePermission('templates', 'edit'), updateTemplate);
+router.delete('/templates/:id', requirePermission('templates', 'edit'), deleteTemplate);
 
 // Send Email route
 router.post('/email/send', sendCandidateEmail);

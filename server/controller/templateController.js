@@ -1,5 +1,6 @@
 const EmailTemplate = require('../models/EmailTemplate');
 const nodemailer = require('nodemailer');
+const { isOwnerOrAdmin, getOwnerStamp, stripOwnerFields } = require('../utils/auth');
 
 // 1. Get all templates (with optional position filter)
 const getAllTemplates = async (req, res, next) => {
@@ -9,6 +10,9 @@ const getAllTemplates = async (req, res, next) => {
 
         if (position && position.trim()) {
             whereClause.position = position.trim();
+        }
+        if (req.user && !req.user.isAdmin) {
+            whereClause.createdById = req.user.id;
         }
 
         const templates = await EmailTemplate.findAll({
@@ -32,6 +36,9 @@ const getTemplateById = async (req, res, next) => {
         const template = await EmailTemplate.findByPk(req.params.id);
         if (!template) {
             return res.status(404).json({ success: false, message: 'Template not found' });
+        }
+        if (!isOwnerOrAdmin(template, req.user)) {
+            return res.status(403).json({ success: false, message: 'You do not have permission to access this template.' });
         }
         res.status(200).json({ success: true, data: template });
     } catch (err) {
@@ -63,7 +70,8 @@ const createTemplate = async (req, res, next) => {
             subject: subject.trim(),
             description: description ? description.trim() : null,
             content: content.trim(),
-            imageUrl: imageUrl || null
+            imageUrl: imageUrl || null,
+            ...getOwnerStamp(req.user)
         });
 
         res.status(201).json({
@@ -83,8 +91,11 @@ const updateTemplate = async (req, res, next) => {
         if (!template) {
             return res.status(404).json({ success: false, message: 'Template not found' });
         }
+        if (!isOwnerOrAdmin(template, req.user)) {
+            return res.status(403).json({ success: false, message: 'You do not have permission to access this template.' });
+        }
 
-        await template.update(req.body);
+        await template.update(stripOwnerFields({ ...req.body }));
 
         res.status(200).json({
             success: true,
@@ -102,6 +113,9 @@ const deleteTemplate = async (req, res, next) => {
         const template = await EmailTemplate.findByPk(req.params.id);
         if (!template) {
             return res.status(404).json({ success: false, message: 'Template not found' });
+        }
+        if (!isOwnerOrAdmin(template, req.user)) {
+            return res.status(403).json({ success: false, message: 'You do not have permission to access this template.' });
         }
 
         await template.destroy();
@@ -175,7 +189,7 @@ const sendCandidateEmail = async (req, res, next) => {
                     ${content.replace(/\n/g, '<br/>')}
                 </div>
                 <div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center;">
-                    <p style="margin: 0;">Sent via Sathlokhar Synergies Global Limited</p>
+                    <p style="margin: 0;">Sent via Sathlokhar Synergys E&amp;C Global Limited</p>
                 </div>
             </div>
         `;
@@ -197,7 +211,7 @@ const sendCandidateEmail = async (req, res, next) => {
                 });
 
                 await transporter.sendMail({
-                    from: `"Sathlokhar Synergies Global Limited" <${emailUser}>`,
+                    from: `"Sathlokhar Synergys E&C Global Limited" <${emailUser}>`,
                     to: toEmail,
                     subject: subject,
                     html: htmlBody,
